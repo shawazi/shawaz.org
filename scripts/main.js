@@ -71,8 +71,8 @@
   if (year) year.textContent = String(new Date().getFullYear());
 })();
 
-// Motion: hero signal field, spotlight cards, scroll progress, active nav,
-// stat counters. Everything is progressive: without JS (or with reduced
+// Motion: hero signal field, spotlight cards, scroll progress, active nav.
+// Everything is progressive: without JS (or with reduced
 // motion) the page renders complete and still.
 (function () {
   var root = document.documentElement;
@@ -233,12 +233,12 @@
   }
 
   /* ---------- 2. Spotlight cards ---------- */
-  var spots = document.querySelectorAll(".card, .stat, .principle");
+  var spots = document.querySelectorAll(".card, .principle");
   if (finePointer.matches) {
     Array.prototype.forEach.call(spots, function (el) {
       el.classList.add("spot");
       var tilt = el.classList.contains("card") && !reduce.matches;
-      var max = el.classList.contains("wide") ? 1.5 : 4;
+      var max = 4; // degrees of tilt at the card edge
       el.addEventListener("pointermove", function (e) {
         var r = el.getBoundingClientRect();
         var px = (e.clientX - r.left) / r.width;

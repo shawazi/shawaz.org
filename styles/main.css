@@ -362,44 +362,6 @@ label[for] {
   height: 16px;
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  margin-top: clamp(48px, 7vw, 72px);
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.stat {
-  background: var(--bg-raised);
-  padding: 20px 22px;
-}
-
-.stat b {
-  display: block;
-  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.stat span {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-@media (max-width: 720px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* ---------- Sections ---------- */
 
 section.block {
@@ -502,10 +464,6 @@ section.block {
   box-shadow: var(--shadow);
 }
 
-.card.wide {
-  grid-column: 1 / -1;
-}
-
 .card-top {
   display: flex;
   flex-wrap: wrap;
@@ -582,12 +540,6 @@ section.block {
 
 .card .tags li {
   padding-left: 9px;
-}
-
-.note {
-  margin-top: 20px;
-  font-size: 0.88rem;
-  color: var(--text-faint);
 }
 
 @media (max-width: 980px) {
@@ -976,162 +928,6 @@ footer .wrap {
   .icon-btn {
     display: none;
   }
-
-}
-
-/* ---------- Case study ---------- */
-
-.card-link {
-  font-weight: 600;
-  color: var(--accent-text);
-  text-decoration: none;
-}
-
-.card-link:hover {
-  text-decoration: underline;
-}
-
-.article {
-  max-width: 72ch;
-  display: grid;
-  gap: 18px;
-}
-
-.article h2 {
-  font-size: clamp(1.35rem, 2.6vw, 1.7rem);
-  margin-top: 28px;
-}
-
-.article h3 {
-  font-size: 1.08rem;
-  margin-top: 8px;
-}
-
-.article p,
-.article li {
-  color: var(--text-muted);
-}
-
-.article strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.article ul {
-  display: grid;
-  gap: 8px;
-  padding-left: 20px;
-}
-
-.article code {
-  font-family: var(--font-mono);
-  font-size: 0.86em;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 1px 5px;
-}
-
-.callout {
-  border-left: 3px solid var(--accent);
-  padding: 4px 0 4px 16px;
-  color: var(--text);
-}
-
-.diagram {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-raised);
-  padding: 16px;
-}
-
-.diagram svg {
-  display: block;
-  min-width: 640px;
-  width: 100%;
-  height: auto;
-}
-
-.diagram .box {
-  fill: var(--bg-sunken);
-  stroke: var(--border);
-}
-
-.diagram .box.key {
-  stroke: var(--accent);
-}
-
-.diagram text {
-  fill: var(--text);
-  font-family: var(--font-sans);
-  font-size: 13px;
-}
-
-.diagram .sub {
-  fill: var(--text-muted);
-  font-size: 11px;
-  font-family: var(--font-mono);
-}
-
-.diagram .edge {
-  stroke: var(--text-faint);
-  stroke-width: 1.5;
-  fill: none;
-}
-
-.diagram .arrow {
-  fill: var(--text-faint);
-}
-
-.diagram .box,
-.diagram text,
-.diagram .edge {
-  transition:
-    opacity 0.25s ease,
-    stroke 0.25s ease,
-    fill 0.25s ease;
-}
-
-.diagram .box {
-  cursor: default;
-  outline: none;
-}
-
-.diagram .box:focus-visible {
-  stroke: var(--focus);
-  stroke-width: 2;
-}
-
-.diagram .packet {
-  fill: var(--accent);
-  filter: drop-shadow(0 0 3px var(--accent));
-  pointer-events: none;
-  transition: fill 0.25s ease;
-}
-
-.diagram svg.tracing .box:not(.hot),
-.diagram svg.tracing text:not(.hot),
-.diagram svg.tracing .edge:not(.hot) {
-  opacity: 0.3;
-}
-
-.diagram svg.tracing .packet:not(.hot) {
-  visibility: hidden;
-}
-
-.diagram svg.tracing .packet.hot {
-  fill: var(--accent-2);
-  filter: drop-shadow(0 0 4px var(--accent-2));
-}
-
-.diagram svg.tracing .box.hot {
-  stroke: var(--accent);
-}
-
-.diagram svg.tracing .edge.hot {
-  stroke: var(--accent);
-  stroke-width: 2;
 }
 
 /* theme switch: the new theme grows out of the toggle (View Transitions) */
@@ -1144,5 +940,3 @@ footer .wrap {
 ::view-transition-new(root) {
   z-index: 2;
 }
-
-

@@ -1,0 +1,122 @@
+// Static invariants of the published pages. Each test names the SPEC rule it pins.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { readPages } from "../tools/check-nav.mjs";
+
+const pages = readPages(".");
+const names = Object.keys(pages);
+const head = (html) => html.slice(0, html.indexOf("</head>"));
+const isNoindex = (html) => /<meta name="robots" content="noindex"/.test(html);
+
+test("FR-8: every local href and src resolves to a file in the repo", () => {
+  const broken = [];
+  for (const [page, html] of Object.entries(pages)) {
+    for (const [, url] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
+      if (/^(https?:|mailto:|tel:|#|data:)/.test(url)) continue;
+      const path = url.split(/[?#]/)[0].replace(/^\.?\//, "") || "index.html";
+      const file = path.endsWith("/") ? path + "index.html" : path;
+      if (!existsSync(file)) broken.push(`${page}: ${url}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+test("FR-8: the manifest's icons exist", () => {
+  const manifest = JSON.parse(readFileSync("site.webmanifest", "utf8"));
+  for (const icon of manifest.icons)
+    assert.ok(existsSync(icon.src.replace(/^\//, "")), icon.src);
+});
+
+test("FR-9: every page applies the saved theme from the shared script, in <head>", () => {
+  const missing = names.filter(
+    (p) =>
+      !/<script src="[./]*\/?scripts\/theme-init\.js"><\/script>/.test(
+        head(pages[p]),
+      ),
+  );
+  assert.deepEqual(missing, []);
+});
+
+test("FR-9 / ES: no page carries its own copy of the theme snippet or legal styles", () => {
+  const copies = names.filter((p) =>
+    /localStorage\.getItem\("shawaz-theme"\)/.test(pages[p]),
+  );
+  assert.deepEqual(copies, [], "inline theme snippets");
+  const styled = names.filter(
+    (p) => /main class="legal"/.test(pages[p]) && /<style>/.test(pages[p]),
+  );
+  assert.deepEqual(styled, [], "legal pages with inline <style>");
+});
+
+test("BR-4: the legal pages and the 404 page are noindex", () => {
+  for (const p of ["privacy.html", "terms.html", "404.html"])
+    assert.ok(isNoindex(pages[p]), p);
+});
+
+test("BR-4: the sitemap lists exactly the indexable pages", () => {
+  const xml = readFileSync("sitemap.xml", "utf8");
+  const listed = [
+    ...xml.matchAll(/<loc>https:\/\/shawaz\.org\/([^<]*)<\/loc>/g),
+  ]
+    .map((m) => m[1] || "index.html")
+    .sort();
+  const indexable = names.filter((p) => !isNoindex(pages[p])).sort();
+  assert.deepEqual(listed, indexable);
+});
+
+test("every page has a language, a viewport and a title", () => {
+  for (const [p, html] of Object.entries(pages)) {
+    assert.match(html, /<html lang="en">/, p);
+    assert.match(
+      html,
+      /<meta name="viewport" content="width=device-width, initial-scale=1.0" \/>/,
+      p,
+    );
+    assert.match(html, /<title>[^<]+<\/title>/, p);
+  }
+});
+
+test("attribute values escape & (no ambiguous ampersands)", () => {
+  const bad = [];
+  for (const [p, html] of Object.entries(pages)) {
+    for (const [, v] of html.matchAll(/="([^"]*)"/g)) {
+      if (/&(?!(amp|lt|gt|quot|#\d+);)/.test(v))
+        bad.push(`${p}: ${v.slice(0, 60)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("the manifest names the same role as the home page title", () => {
+  const manifest = JSON.parse(readFileSync("site.webmanifest", "utf8"));
+  const title = pages["index.html"].match(/<title>([^<]+)<\/title>/)[1];
+  assert.equal(manifest.name, title);
+});
+
+// BR-1: the terms themselves would leak what BR-1 protects, so they come from the
+// environment (a CI secret), never from this public repo.
+const deny = (process.env.BR1_DENY_TERMS || "")
+  .split(",")
+  .map((t) => t.trim().toLowerCase())
+  .filter(Boolean);
+
+test(
+  "BR-1: no page, script or manifest names a denied business, vendor or host",
+  { skip: deny.length ? false : "BR1_DENY_TERMS is not set" },
+  () => {
+    const files = [
+      ...names,
+      "scripts/main.js",
+      "scripts/theme-init.js",
+      "site.webmanifest",
+    ].filter(existsSync);
+    const hits = [];
+    for (const f of files) {
+      const text = readFileSync(f, "utf8").toLowerCase();
+      for (const t of deny)
+        if (text.includes(t)) hits.push(`${f}: term #${deny.indexOf(t) + 1}`);
+    }
+    assert.deepEqual(hits, []);
+  },
+);
