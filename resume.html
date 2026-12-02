@@ -112,6 +112,7 @@
         a { color: inherit; }
       }
     </style>
+    <script src="./scripts/theme-init.js"></script>
   </head>
   <body>
     <div class="bar">
@@ -190,11 +191,5 @@
       <div class="job-head"><span style="color: var(--ink); font-size: 10pt"><b>Full Stack Developer Certification</b>, Clarusway</span><span>2023</span></div>
       <div class="job-head"><span style="color: var(--ink); font-size: 10pt"><b>Self-directed study</b>: Python, JavaScript, HTML, Flask, Git, Linux</span><span>2018 – Present</span></div>
     </main>
-    <script>
-      try {
-        var t = localStorage.getItem("shawaz-theme");
-        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-      } catch (e) {}
-    </script>
   </body>
 </html>

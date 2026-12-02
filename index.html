@@ -36,12 +36,6 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles/main.css" />
-    <script>
-      try {
-        var t = localStorage.getItem("shawaz-theme");
-        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
-      } catch (e) {}
-    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -53,6 +47,7 @@
         "sameAs": ["https://github.com/shawazi", "https://www.linkedin.com/in/shawazi/"]
       }
     </script>
+    <script src="./scripts/theme-init.js"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

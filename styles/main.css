@@ -940,3 +940,29 @@ footer .wrap {
 ::view-transition-new(root) {
   z-index: 2;
 }
+
+/* ---------- Legal pages (privacy, terms) ---------- */
+
+main.legal {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3rem var(--gutter) 4rem;
+  line-height: 1.65;
+}
+
+main.legal h1 {
+  margin-bottom: 0.25rem;
+}
+
+main.legal h2 {
+  margin-top: 2rem;
+  font-size: 1.15rem;
+}
+
+main.legal p {
+  margin-top: 0.75rem;
+}
+
+main.legal a {
+  color: var(--accent-text);
+}
