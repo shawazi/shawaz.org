@@ -120,3 +120,40 @@ test(
     assert.deepEqual(hits, []);
   },
 );
+
+test("FR-11: every page declares its color schemes, so browsers don't force-darken it", () => {
+  const want = { "resume.html": "only light" };
+  for (const [p, html] of Object.entries(pages)) {
+    const m = head(html).match(
+      /<meta name="color-scheme" content="([^"]+)" \/>/,
+    );
+    assert.equal(m && m[1], want[p] || "light dark", p);
+  }
+});
+
+test("FR-11: the résumé's back link follows the chosen theme, not only the system one", () => {
+  const css = pages["resume.html"];
+  assert.doesNotMatch(
+    css,
+    /@media \(prefers-color-scheme: dark\) \{\s*\.bar a/,
+    "system-only override",
+  );
+  assert.match(css, /\.bar a \{[^}]*color: var\(--bar-link\)/);
+  assert.match(css, /:root\[data-theme="dark"\] \{[^}]*--bar-link:/);
+});
+
+test("FR-11: the legal pages link back home and load the site's fonts", () => {
+  for (const p of ["privacy.html", "terms.html"]) {
+    assert.match(pages[p], /<a class="back" href="\.\/">/, p);
+    assert.match(
+      head(pages[p]),
+      /fonts\.googleapis\.com\/css2\?family=Inter/,
+      p,
+    );
+  }
+});
+
+test("FR-11: the project grid collapses empty tracks instead of leaving a blank column", () => {
+  const css = readFileSync("styles/main.css", "utf8");
+  assert.match(css, /\.work \{[^}]*grid-template-columns: repeat\(auto-fit,/);
+});

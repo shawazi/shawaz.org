@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="only light" />
     <title>Shawaz Imam — Résumé</title>
     <meta name="description" content="Résumé of Shawaz Imam, software engineer." />
     <link rel="icon" href="./favicon.ico" sizes="32x32" />
@@ -18,15 +19,18 @@
         --accent: #0f7a5c;
         --paper: #ffffff;
         --page-bg: #f2f0ea;
+        --bar-link: #0f7a5c;
         color-scheme: light;
       }
       @media (prefers-color-scheme: dark) {
         :root:not([data-theme="light"]) {
           --page-bg: #0c0e12;
+          --bar-link: #6ee0b5;
         }
       }
       :root[data-theme="dark"] {
         --page-bg: #0c0e12;
+        --bar-link: #6ee0b5;
       }
       * { box-sizing: border-box; }
       body {
@@ -41,7 +45,7 @@
       }
       .bar {
         max-width: 8.5in;
-        margin: 16px auto 0;
+        margin: 6px auto 0;
         padding: 0 16px;
         display: flex;
         justify-content: space-between;
@@ -49,13 +53,13 @@
         font-size: 13px;
       }
       .bar a {
-        color: var(--accent);
+        display: inline-block;
+        padding: 10px 0;
+        color: var(--bar-link);
         font-weight: 600;
         text-decoration: none;
       }
-      @media (prefers-color-scheme: dark) {
-        .bar a { color: #6ee0b5; }
-      }
+      a:focus-visible { outline: 2px solid #2f6fed; outline-offset: 3px; border-radius: 4px; }
       .page {
         max-width: 8.5in;
         margin: 12px auto 32px;

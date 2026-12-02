@@ -449,7 +449,8 @@ section.block {
 
 .work {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* auto-fit drops empty tracks, so two projects share the row instead of leaving a gap */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
 
@@ -965,4 +966,13 @@ main.legal p {
 
 main.legal a {
   color: var(--accent-text);
+}
+
+main.legal .back {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  padding: 10px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
 }
