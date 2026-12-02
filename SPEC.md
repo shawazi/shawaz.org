@@ -1,17 +1,21 @@
 # shawaz.org — Specification
 
+Inherits the default engineering standards in `~/.claude/lib/standards/ENGINEERING-STANDARDS.md`
+(ES-1..ES-99); departures are listed under `## Standards exceptions`.
+
 ## Purpose and users
 
 Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clients and anyone checking his work. It also hosts the privacy policy and terms that Google requires for his personal OAuth apps (Life Ops).
 
 ## Scope and non-goals
 
-- In scope: static pages (`index.html`, `case-study.html`, `resume.html`, `privacy.html`, `terms.html`, `404.html`) and their styles, scripts and images.
+- In scope: static pages (`index.html`, `resume.html`, `privacy.html`, `terms.html`, `404.html`) and their styles, scripts and images, plus the checks in `tools/` and `tests/`.
+- Not on `master`: `case-study.html`, the résumé PDF and the live-stats Worker exist only in the unshipped local work (see Open questions).
 - Non-goals: no backend, no build step, no forms, no tracking beyond what is already on the pages.
 
 ## Domain glossary
 
-- **Résumé PDF:** `Images/Shawaz_Resume.pdf`, rendered from `resume.html`.
+- **Résumé PDF:** what printing `resume.html` produces (BR-3). No PDF is committed on `master`.
 - **Legal pages:** `privacy.html` and `terms.html`, linked from the Google OAuth consent screen of the owner's personal apps.
 
 ## Business rules
@@ -27,6 +31,12 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 - **FR-2:** `resume.html` prints to a one-page PDF. Acceptance: `pdfinfo` reports `Pages: 1`.
 - **FR-3:** `privacy.html` states what Google data the owner's tools access, that it isn't shared or sold, that use complies with the Google API Services User Data Policy (Limited Use), and how to revoke access. Acceptance: it is served at https://shawaz.org/privacy.html.
 - **FR-4:** `terms.html` states the tools are personal, provided as is, and links the privacy policy. Acceptance: it is served at https://shawaz.org/terms.html.
+- FR-5 and FR-6 are reserved for the in-flight `task/insight-voice` branch.
+- **FR-7:** Every page with a navbar offers Work, Experience and Résumé, and a link to the page itself carries `aria-current="page"`. Acceptance: `node tools/check-nav.mjs` exits 0; `tests/check-nav.test.mjs`.
+- **FR-8:** Every local `href`/`src` on every page, and every manifest icon, resolves to a file in the repo; the sitemap lists exactly the indexable pages (BR-4). Acceptance: `tests/site.test.mjs`.
+- **FR-9:** Every page applies the reader's saved light/dark choice before first paint, from the one shared `scripts/theme-init.js` in `<head>`. Acceptance: `tests/site.test.mjs`.
+- **FR-10:** `scripts/main.js` degrades per feature: a missing 2D canvas, an old `MediaQueryList` without `addEventListener`, or blocked storage costs only that effect, never the rest of the script, and each is logged with `console.warn`. Acceptance: `tests/main-js.test.mjs`.
+- **FR-11:** Every page declares `color-scheme` (`light dark`; résumé `only light`); the résumé's back link meets WCAG AA in every theme combination; the legal pages link home and use the site fonts; the project grid leaves no empty column. Acceptance: `tests/site.test.mjs`, plus 375/1440 px screenshots in light and dark.
 
 ## Data model and sources of truth
 
@@ -36,20 +46,31 @@ Static files in this repo. The `master` branch of `shawazi/shawaz.org` is the so
 
 - **GitHub Pages** serves `master` at shawaz.org (`CNAME`). If Pages fails, the site is down, and nothing else depends on it except the OAuth consent screen links (FR-3, FR-4).
 - **Google Fonts:** if unreachable, system fonts are used.
+- **Browser features** (canvas, View Transitions, IntersectionObserver, ResizeObserver, storage): each is feature-checked; without it the page renders complete and still (FR-10).
 
 ## Edge cases and error handling
 
-Unknown paths get `404.html`.
+Unknown paths get `404.html` (absolute asset paths, since it is served at any URL).
+Blocked `localStorage` (private mode): the system theme applies and the choice is not saved; logged with `console.warn` (FR-9, FR-10).
 
 ## Non-functional requirements
 
 - Security and privacy: BR-1 and BR-4. No secrets in the repo.
 - Performance: static assets only.
-- Accessibility: readable at 375 px and in light and dark modes.
+- Accessibility: readable at 375 px and 1440 px, in light and dark modes; WCAG 2.2 AA contrast; every focusable element shows a visible focus ring.
+- Observability: there is no backend and no tracker, so failures in the page are reported to the browser console (`console.warn`), never swallowed.
+- Testing: `node tools/check-nav.mjs && node --test` (Node 24, no dependencies), run by `.github/workflows/checks.yml` on every push and pull request. The BR-1 test reads its deny-list from the `BR1_DENY_TERMS` environment variable (a CI secret), because the list itself would name what BR-1 protects; it is skipped when unset.
 
 ## Deployment and environments
 
 Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host. Pages deploys automatically.
+
+## Standards exceptions
+
+- **ES-15 (security headers):** GitHub Pages sets no custom headers; HTTPS is enforced by Pages. There are no forms or user input to protect.
+- **ES-76 (44 px touch targets):** navbar links are 35 px and inline text links are text height; they meet WCAG 2.2 AA 2.5.8 (24 px or inline), which ES-80 requires.
+- **ES-82/83 (one set of tokens):** `resume.html` keeps its own print tokens because it must print as a single Letter page (BR-3).
+- **ES-91..ES-94 (structured logs, alerts, analytics):** a static page with no backend and a "no trackers" promise; the console is its only log. First-party insight is the subject of `task/insight-voice`.
 
 ## Open questions
 
@@ -57,4 +78,5 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 
 ## Change log
 
+- 2026-12-02: Upgrade cycle UPG-202612023fe4: FR-7..FR-11, standards citation and exceptions; scope corrected to what is on `master`.
 - 2026-11-12: SPEC written. Added the legal pages for the Life Ops OAuth consent screen (FR-3, FR-4, BR-4).
