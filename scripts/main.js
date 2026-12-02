@@ -7,7 +7,8 @@
     try {
       localStorage.setItem(KEY, v);
     } catch (e) {
-      /* private mode — theme just won't persist */
+      // private mode or storage disabled: the theme applies but won't persist
+      console.warn("shawaz.org: theme not saved:", e && e.message);
     }
   }
 
@@ -79,6 +80,12 @@
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   var finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
+  // MediaQueryList gained addEventListener in Safari 14; older engines only have addListener
+  function onChange(mq, fn) {
+    if (mq.addEventListener) mq.addEventListener("change", fn);
+    else if (mq.addListener) mq.addListener(fn);
+  }
+
   function token(name) {
     return getComputedStyle(root).getPropertyValue(name).trim();
   }
@@ -92,12 +99,14 @@
 
   /* ---------- 1. Signal field behind the hero ---------- */
   var hero = document.querySelector(".hero");
-  if (hero && window.HTMLCanvasElement) {
-    var canvas = document.createElement("canvas");
+  var canvas = hero && window.HTMLCanvasElement ? document.createElement("canvas") : null;
+  // getContext returns null when canvas is blocked (privacy settings) or out of memory
+  var ctx = canvas && canvas.getContext("2d");
+  if (canvas && !ctx) console.warn("shawaz.org: 2D canvas unavailable, hero field skipped");
+  if (ctx) {
     canvas.className = "hero-field";
     canvas.setAttribute("aria-hidden", "true");
     hero.insertBefore(canvas, hero.firstChild);
-    var ctx = canvas.getContext("2d");
     var GAP = 26;
     var w = 0, h = 0, dpr = 1, cols = 0, rows = 0;
     var colA = [62, 207, 155], colB = [92, 200, 255], dark = true;
@@ -217,7 +226,7 @@
       readColors();
       if (reduce.matches) frame(performance.now());
     }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+    onChange(window.matchMedia("(prefers-color-scheme: dark)"), readColors);
 
     if (finePointer.matches) {
       hero.addEventListener("pointermove", function (e) {
@@ -418,7 +427,8 @@
         centers = roles.map(function (r) {
           var cs = getComputedStyle(r, "::before");
           var y = r.getBoundingClientRect().top + window.scrollY - top;
-          return y + parseFloat(cs.top) + parseFloat(cs.height) / 2;
+          // a dot style that isn't in px yet (fonts loading) reads as 0, not NaN
+          return y + (parseFloat(cs.top) || 0) + (parseFloat(cs.height) || 0) / 2;
         });
         var first = centers[0], last = centers[centers.length - 1];
         line.style.setProperty("--rail-top", first + "px");
