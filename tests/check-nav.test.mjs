@@ -1,7 +1,14 @@
 // FR-7: every page with a navbar offers the same destinations and marks its own.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkNav, EXPECTED } from "../tools/check-nav.mjs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkNav, EXPECTED, REQUIRED } from "../tools/check-nav.mjs";
+
+const TOOL = fileURLToPath(new URL("../tools/check-nav.mjs", import.meta.url));
 
 const nav = (items) => `<nav><ul class="nav-links">${items}</ul></nav>`;
 const full = nav(
@@ -45,7 +52,27 @@ test("FR-7: pages without a navbar (résumé, legal, 404) are skipped by design"
   assert.deepEqual(checkNav({ "terms.html": "<main>no nav</main>" }), []);
 });
 
-test("FR-7: the site as committed passes", async () => {
-  const { readPages } = await import("../tools/check-nav.mjs");
-  assert.deepEqual(checkNav(readPages(".")), []);
+test("FR-7: index.html must have a navbar; losing it is an error, not a skip", () => {
+  assert.deepEqual(REQUIRED, ["index.html"]);
+  assert.deepEqual(checkNav({ "index.html": "<main>no nav</main>" }), [
+    "index.html: has no navbar (<ul class=\"nav-links\">)",
+  ]);
+  const extraClass = full.replace('class="nav-links"', 'class="nav-links compact"');
+  assert.deepEqual(checkNav({ "index.html": extraClass }), []);
+});
+
+test("FR-7: a run that finds no pages fails", () => {
+  assert.deepEqual(checkNav({}), ["no .html pages found"]);
+});
+
+test("FR-7: the CLI checks the repo it lives in, from any working directory", () => {
+  const out = execFileSync("node", [TOOL], { cwd: fileURLToPath(new URL(".", import.meta.url)) }).toString();
+  assert.match(out, /nav ok: 5 pages checked/);
+});
+
+test("FR-7: the CLI exits 1 when a directory has no pages", () => {
+  const empty = mkdtempSync(join(tmpdir(), "nav-"));
+  const r = spawnSync("node", [TOOL, empty]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr.toString(), /no \.html pages found/);
 });

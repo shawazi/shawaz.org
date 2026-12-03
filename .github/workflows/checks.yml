@@ -11,6 +11,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # forks' pull requests get no secrets, so only a push must prove the BR-1 guard runs
+      - name: BR-1 deny-list secret is set
+        if: github.event_name == 'push'
+        env:
+          BR1_DENY_TERMS: ${{ secrets.BR1_DENY_TERMS }}
+        run: |
+          test -n "$BR1_DENY_TERMS" || { echo "::error::Set the BR1_DENY_TERMS repo secret; without it the BR-1 leak test is skipped"; exit 1; }
       - name: Nav parity (FR-7)
         run: node tools/check-nav.mjs
       - name: Site tests

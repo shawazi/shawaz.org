@@ -10,7 +10,7 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 ## Scope and non-goals
 
 - In scope: static pages (`index.html`, `resume.html`, `privacy.html`, `terms.html`, `404.html`) and their styles, scripts and images, plus the checks in `tools/` and `tests/`.
-- Not on `master`: `case-study.html`, the résumé PDF and the live-stats Worker exist only in the unshipped local work (see Open questions).
+- Not on `master`: some pages and the résumé PDF exist only in unshipped local work (see Open questions).
 - Non-goals: no backend, no build step, no forms, no tracking beyond what is already on the pages.
 
 ## Domain glossary
@@ -20,7 +20,7 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 
 ## Business rules
 
-- **BR-1:** The site names no business, client, vendor, production domain, host, phone number or deployed stack (owner, 2026-10-03: "stop revealing information about production in our public profiles").
+- **BR-1:** The site names no business, client, vendor, production domain, host, phone number or deployed stack (owner, 2026-10-03: "stop revealing information about production in our public profiles"). It covers every file Pages serves, SPEC and tests included, and unshipped work. ASSUMPTION: employers the owner lists on the résumé under BR-2 are not covered; BR-1 is about the owner's own businesses, clients and production systems. Test: `tests/site.test.mjs` scans every published text file against the `BR1_DENY_TERMS` CI secret.
 - **BR-2:** Only roles and claims backed by real repos or the owner's confirmation appear. The pre-2026 résumé is not a source.
 - **BR-3:** The résumé PDF is exactly one page.
 - **BR-4:** The legal pages describe only the owner's personal tools, name no business or client, and are `noindex`.
@@ -31,8 +31,8 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 - **FR-2:** `resume.html` prints to a one-page PDF. Acceptance: `pdfinfo` reports `Pages: 1`.
 - **FR-3:** `privacy.html` states what Google data the owner's tools access, that it isn't shared or sold, that use complies with the Google API Services User Data Policy (Limited Use), and how to revoke access. Acceptance: it is served at https://shawaz.org/privacy.html.
 - **FR-4:** `terms.html` states the tools are personal, provided as is, and links the privacy policy. Acceptance: it is served at https://shawaz.org/terms.html.
-- FR-5 and FR-6 are reserved for the in-flight `task/insight-voice` branch.
-- **FR-7:** Every page with a navbar offers Work, Experience and Résumé, and a link to the page itself carries `aria-current="page"`. Acceptance: `node tools/check-nav.mjs` exits 0; `tests/check-nav.test.mjs`.
+- FR-5 and FR-6 are reserved for another branch in flight.
+- **FR-7:** Every page with a navbar offers Work, Experience and Résumé, and a link to the page itself carries `aria-current="page"`. `index.html` must have a navbar, and a run that finds no pages fails; the tool checks its own repo from any working directory. Acceptance: `node tools/check-nav.mjs` exits 0; `tests/check-nav.test.mjs`.
 - **FR-8:** Every local `href`/`src` on every page, and every manifest icon, resolves to a file in the repo; the sitemap lists exactly the indexable pages (BR-4). Acceptance: `tests/site.test.mjs`.
 - **FR-9:** Every page applies the reader's saved light/dark choice before first paint, from the one shared `scripts/theme-init.js` in `<head>`. Acceptance: `tests/site.test.mjs`.
 - **FR-10:** `scripts/main.js` degrades per feature: a missing 2D canvas, an old `MediaQueryList` without `addEventListener`, or blocked storage costs only that effect, never the rest of the script, and each is logged with `console.warn`. Acceptance: `tests/main-js.test.mjs`.
@@ -59,7 +59,7 @@ Blocked `localStorage` (private mode): the system theme applies and the choice i
 - Performance: static assets only.
 - Accessibility: readable at 375 px and 1440 px, in light and dark modes; WCAG 2.2 AA contrast; every focusable element shows a visible focus ring.
 - Observability: there is no backend and no tracker, so failures in the page are reported to the browser console (`console.warn`), never swallowed.
-- Testing: `node tools/check-nav.mjs && node --test` (Node 24, no dependencies), run by `.github/workflows/checks.yml` on every push and pull request. The BR-1 test reads its deny-list from the `BR1_DENY_TERMS` environment variable (a CI secret), because the list itself would name what BR-1 protects; it is skipped when unset.
+- Testing: `node tools/check-nav.mjs && node --test` (Node 24, no dependencies), run by `.github/workflows/checks.yml` on every push and pull request. The BR-1 test reads its deny-list from the `BR1_DENY_TERMS` environment variable (a CI secret), because the list itself would name what BR-1 protects. It is skipped when unset (local runs, forks' pull requests), and CI fails on a push when the secret is missing, so the guard cannot silently stop running.
 
 ## Deployment and environments
 
@@ -70,13 +70,14 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 - **ES-15 (security headers):** GitHub Pages sets no custom headers; HTTPS is enforced by Pages. There are no forms or user input to protect.
 - **ES-76 (44 px touch targets):** navbar links are 35 px and inline text links are text height; they meet WCAG 2.2 AA 2.5.8 (24 px or inline), which ES-80 requires.
 - **ES-82/83 (one set of tokens):** `resume.html` keeps its own print tokens because it must print as a single Letter page (BR-3).
-- **ES-91..ES-94 (structured logs, alerts, analytics):** a static page with no backend and a "no trackers" promise; the console is its only log. First-party insight is the subject of `task/insight-voice`.
+- **ES-91..ES-94 (structured logs, alerts, analytics):** a static page with no backend and a "no trackers" promise; the console is its only log.
 
 ## Open questions
 
-- OPEN QUESTION: the local `~/code/shawaz.org` checkout is 81 commits ahead of `origin/master` with uncommitted edits (seen 2026-11-12). It is unclear whether that work is meant to ship.
+- OPEN QUESTION: a local checkout holds unshipped work ahead of `master` (seen 2026-11-12). It is unclear whether that work is meant to ship; anything from it must pass BR-1 first.
 
 ## Change log
 
+- 2026-12-03: Review fixes: BR-1 covers every published file; the FR-7 gate fails on a missing navbar or no pages; CI fails closed on push without the BR-1 secret.
 - 2026-12-02: Upgrade cycle UPG-202612023fe4: FR-7..FR-11, standards citation and exceptions; scope corrected to what is on `master`.
 - 2026-11-12: SPEC written. Added the legal pages for the Life Ops OAuth consent screen (FR-3, FR-4, BR-4).

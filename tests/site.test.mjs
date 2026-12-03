@@ -1,10 +1,13 @@
 // Static invariants of the published pages. Each test names the SPEC rule it pins.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { readPages } from "../tools/check-nav.mjs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { readPages, ROOT } from "../tools/check-nav.mjs";
 
-const pages = readPages(".");
+// every path below is repo-relative; node --test gives each file its own process
+process.chdir(ROOT);
+const pages = readPages(ROOT);
 const names = Object.keys(pages);
 const head = (html) => html.slice(0, html.indexOf("</head>"));
 const isNoindex = (html) => /<meta name="robots" content="noindex"/.test(html);
@@ -94,6 +97,45 @@ test("the manifest names the same role as the home page title", () => {
   assert.equal(manifest.name, title);
 });
 
+// Everything GitHub Pages can serve: every regular text file outside .git and the
+// git-ignored local folders (lstat skips the sandbox's character-device mount targets).
+const BINARY = /\.(png|ico|jpe?g|gif|webp|pdf|woff2?)$/i;
+const LOCAL = new Set([
+  ".git",
+  ".supervisor",
+  ".claude",
+  ".playwright-mcp",
+  "node_modules",
+]);
+function publishedTextFiles(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    if (LOCAL.has(name)) continue;
+    const path = join(dir, name);
+    const st = lstatSync(path);
+    if (st.isDirectory()) out.push(...publishedTextFiles(path));
+    else if (st.isFile() && !BINARY.test(name)) out.push(relative(ROOT, path));
+  }
+  return out.sort();
+}
+
+test("BR-1: the leak scan covers docs, tests and tools as well as the pages", () => {
+  const files = publishedTextFiles(ROOT);
+  for (const f of [
+    "SPEC.md",
+    "README.md",
+    "index.html",
+    "tools/check-nav.mjs",
+    "tests/site.test.mjs",
+    ".github/workflows/checks.yml",
+  ]) {
+    assert.ok(files.includes(f), f);
+  }
+  assert.ok(
+    !files.some((f) => f.startsWith(".git/") || f.startsWith(".supervisor/")),
+  );
+});
+
 // BR-1: the terms themselves would leak what BR-1 protects, so they come from the
 // environment (a CI secret), never from this public repo.
 const deny = (process.env.BR1_DENY_TERMS || "")
@@ -102,15 +144,10 @@ const deny = (process.env.BR1_DENY_TERMS || "")
   .filter(Boolean);
 
 test(
-  "BR-1: no page, script or manifest names a denied business, vendor or host",
+  "BR-1: no published file names a denied business, vendor, host or unshipped work",
   { skip: deny.length ? false : "BR1_DENY_TERMS is not set" },
   () => {
-    const files = [
-      ...names,
-      "scripts/main.js",
-      "scripts/theme-init.js",
-      "site.webmanifest",
-    ].filter(existsSync);
+    const files = publishedTextFiles(ROOT);
     const hits = [];
     for (const f of files) {
       const text = readFileSync(f, "utf8").toLowerCase();

@@ -39,6 +39,7 @@ function run({
 } = {}) {
   const appended = [];
   const warnings = [];
+  const themes = [];
   const mql = () => {
     const m = { matches: false, addListener() {} };
     if (mqlHasAddEventListener) m.addEventListener = () => {};
@@ -53,7 +54,10 @@ function run({
   const toggle = stub({
     addEventListener: (type, fn) => (toggle.onclick = fn),
   });
-  const root = stub({ getAttribute: () => "dark", setAttribute() {} });
+  const root = stub({
+    getAttribute: () => "dark",
+    setAttribute: (k, v) => k === "data-theme" && themes.push(v),
+  });
   const document = stub({
     documentElement: root,
     getElementById: (id) => (id === "theme-toggle" ? toggle : null),
@@ -103,7 +107,7 @@ function run({
     setTimeout: () => 0,
   };
   vm.runInNewContext(SOURCE, context);
-  return { appended, warnings, toggle };
+  return { appended, warnings, toggle, themes };
 }
 
 test("FR-10: baseline - with every feature present the script runs and adds the scroll bar", () => {
@@ -128,12 +132,13 @@ test("FR-10: MediaQueryList without addEventListener (Safari < 14) does not abor
 });
 
 test("FR-10: a blocked localStorage write is logged, and the theme still switches", () => {
-  const { toggle, warnings } = run({
+  const { toggle, warnings, themes } = run({
     setItem() {
       throw new Error("QuotaExceededError");
     },
   });
   assert.doesNotThrow(() => toggle.onclick());
+  assert.deepEqual(themes, ["light"], "dark -> light applied despite the failed save");
   assert.ok(
     warnings.some((w) => /theme/i.test(w) && /QuotaExceededError/.test(w)),
   );
