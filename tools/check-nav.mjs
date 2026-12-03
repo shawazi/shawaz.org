@@ -25,11 +25,14 @@ export function readPages(dir) {
 export function checkNav(pages) {
   const errors = [];
   if (!Object.keys(pages).length) return ["no .html pages found"];
+  for (const page of REQUIRED)
+    if (!(page in pages)) errors.push(`${page}: page is missing`);
   for (const [page, html] of Object.entries(pages)) {
     const nav = html.match(/<ul class="nav-links(?: [^"]*)?">([\s\S]*?)<\/ul>/);
     if (!nav) {
       // résumé, legal pages and 404 have no navbar by design
-      if (REQUIRED.includes(page)) errors.push(`${page}: has no navbar (<ul class="nav-links">)`);
+      if (REQUIRED.includes(page))
+        errors.push(`${page}: has no navbar (<ul class="nav-links">)`);
       continue;
     }
     const links = [...nav[1].matchAll(/<a ([^>]*)>([^<]+)<\/a>/g)].map((m) => ({
