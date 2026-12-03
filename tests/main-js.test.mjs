@@ -36,15 +36,45 @@ function run({
   getContext = () => stub(),
   mqlHasAddEventListener = true,
   setItem,
+  observers = false,
 } = {}) {
   const appended = [];
   const warnings = [];
   const themes = [];
+  const listeners = { addEventListener: 0, addListener: 0 };
+  const observed = { IntersectionObserver: [], ResizeObserver: [] };
+  const rail = {};
   const mql = () => {
-    const m = { matches: false, addListener() {} };
-    if (mqlHasAddEventListener) m.addEventListener = () => {};
+    const m = { matches: false, addListener: () => listeners.addListener++ };
+    if (mqlHasAddEventListener)
+      m.addEventListener = () => listeners.addEventListener++;
     return m;
   };
+  // with observers on: a timeline of two roles, a nav link to #work, and two mono labels
+  const roles = [0, 1].map((i) =>
+    stub({
+      getBoundingClientRect: () => ({ top: i * 200 }),
+      classList: stub(),
+    }),
+  );
+  const line = stub({
+    querySelectorAll: () => roles,
+    getBoundingClientRect: () => ({ top: 0 }),
+    classList: stub(),
+    style: { setProperty: (k, v) => (rail[k] = v) },
+  });
+  const link = stub({
+    getAttribute: () => "#work",
+    classList: stub(),
+    removeAttribute() {},
+    setAttribute() {},
+  });
+  const section = stub({ id: "work" });
+  const labels = [stub(), stub()];
+  const Observer = (kind) =>
+    function () {
+      return { observe: (el) => observed[kind].push(el), unobserve() {} };
+    };
   const nav = stub({
     appendChild: (el) => appended.push(el),
     classList: stub(),
@@ -60,10 +90,28 @@ function run({
   });
   const document = stub({
     documentElement: root,
-    getElementById: (id) => (id === "theme-toggle" ? toggle : null),
+    getElementById: (id) =>
+      id === "theme-toggle"
+        ? toggle
+        : observers && id === "work"
+          ? section
+          : null,
     querySelector: (sel) =>
-      sel === ".hero" ? hero : sel === ".nav" ? nav : null,
-    querySelectorAll: () => [],
+      sel === ".hero"
+        ? hero
+        : sel === ".nav"
+          ? nav
+          : observers && sel === ".timeline"
+            ? line
+            : null,
+    querySelectorAll: (sel) =>
+      !observers
+        ? []
+        : sel.startsWith(".nav-links")
+          ? [link]
+          : sel.includes(".eyebrow")
+            ? labels
+            : [],
     createElement: (tag) =>
       tag === "canvas" ? canvas : stub({ setAttribute() {} }),
     addEventListener() {},
@@ -75,8 +123,10 @@ function run({
     matchMedia: mql,
     addEventListener() {},
     HTMLCanvasElement: function () {},
-    ResizeObserver: undefined,
-    IntersectionObserver: undefined,
+    ResizeObserver: observers ? Observer("ResizeObserver") : undefined,
+    IntersectionObserver: observers
+      ? Observer("IntersectionObserver")
+      : undefined,
     devicePixelRatio: 1,
     innerWidth: 1440,
     innerHeight: 900,
@@ -88,7 +138,14 @@ function run({
     localStorage: { setItem: setItem || (() => {}), getItem: () => null },
     performance: { now: () => 0 },
     requestAnimationFrame: () => 1,
-    getComputedStyle: () => stub({ getPropertyValue: () => "" }),
+    // the timeline dot's ::before before fonts settle: not yet in px
+    getComputedStyle: (el, pseudo) =>
+      pseudo === "::before"
+        ? { top: "auto", height: "auto" }
+        : stub({ getPropertyValue: () => "" }),
+    // in a browser window is the global object, so the bare names resolve too
+    ResizeObserver: window.ResizeObserver,
+    IntersectionObserver: window.IntersectionObserver,
     MutationObserver: function () {
       return { observe() {} };
     },
@@ -107,7 +164,7 @@ function run({
     setTimeout: () => 0,
   };
   vm.runInNewContext(SOURCE, context);
-  return { appended, warnings, toggle, themes };
+  return { appended, warnings, toggle, themes, listeners, observed, rail };
 }
 
 test("FR-10: baseline - with every feature present the script runs and adds the scroll bar", () => {
@@ -138,8 +195,38 @@ test("FR-10: a blocked localStorage write is logged, and the theme still switche
     },
   });
   assert.doesNotThrow(() => toggle.onclick());
-  assert.deepEqual(themes, ["light"], "dark -> light applied despite the failed save");
+  assert.deepEqual(
+    themes,
+    ["light"],
+    "dark -> light applied despite the failed save",
+  );
   assert.ok(
     warnings.some((w) => /theme/i.test(w) && /QuotaExceededError/.test(w)),
   );
+});
+
+test("FR-10: with the observers and a timeline present, every section runs and the rail is never NaN", () => {
+  let r;
+  assert.doesNotThrow(() => (r = run({ observers: true })));
+  assert.equal(r.appended.length, 1, "scroll progress bar added");
+  assert.ok(
+    r.observed.IntersectionObserver.length >= 2,
+    "hero and the #work section observed",
+  );
+  assert.ok(
+    r.observed.ResizeObserver.length >= 2,
+    "hero and timeline observed",
+  );
+  for (const k of ["--rail-top", "--rail-height", "--fill"]) {
+    assert.ok(k in r.rail, k);
+    assert.doesNotMatch(String(r.rail[k]), /NaN/, k + " = " + r.rail[k]);
+  }
+});
+
+test("FR-10: every MediaQueryList change listener goes through onChange (Safari < 14 path)", () => {
+  const modern = run({ observers: true });
+  const legacy = run({ observers: true, mqlHasAddEventListener: false });
+  assert.equal(modern.listeners.addEventListener, 1);
+  assert.equal(legacy.listeners.addListener, modern.listeners.addEventListener);
+  assert.equal(legacy.listeners.addEventListener, 0);
 });

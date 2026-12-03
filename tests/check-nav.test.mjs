@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkNav, EXPECTED, REQUIRED } from "../tools/check-nav.mjs";
+import { checkNav, EXPECTED, readPages, REQUIRED, ROOT } from "../tools/check-nav.mjs";
 
 const TOOL = fileURLToPath(new URL("../tools/check-nav.mjs", import.meta.url));
 
@@ -81,7 +81,9 @@ test("FR-7: the CLI checks the repo it lives in, from any working directory", ()
   const out = execFileSync("node", [TOOL], {
     cwd: fileURLToPath(new URL(".", import.meta.url)),
   }).toString();
-  assert.match(out, /nav ok: 5 pages checked/);
+  const count = Object.keys(readPages(ROOT)).length;
+  assert.ok(count > 0);
+  assert.match(out, new RegExp(`nav ok: ${count} pages checked`));
 });
 
 test("FR-7: the CLI exits 1 when a directory has no pages", () => {

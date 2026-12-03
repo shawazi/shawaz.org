@@ -20,7 +20,7 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 
 ## Business rules
 
-- **BR-1:** The site names no business, client, vendor, production domain, host, phone number or deployed stack (owner, 2026-10-03: "stop revealing information about production in our public profiles"). It covers every file Pages serves, SPEC and tests included, and unshipped work. ASSUMPTION: employers the owner lists on the résumé under BR-2 are not covered; BR-1 is about the owner's own businesses, clients and production systems. Test: `tests/site.test.mjs` scans every published text file against the `BR1_DENY_TERMS` CI secret.
+- **BR-1:** The site names no business, client, vendor, production domain, host, phone number or deployed stack (owner, 2026-10-03: "stop revealing information about production in our public profiles"). It covers every file Pages serves, SPEC and tests included, and unshipped work. Test: `tests/site.test.mjs` scans every published text file against the `BR1_DENY_TERMS` CI secret.
 - **BR-2:** Only roles and claims backed by real repos or the owner's confirmation appear. The pre-2026 résumé is not a source.
 - **BR-3:** The résumé PDF is exactly one page.
 - **BR-4:** The legal pages describe only the owner's personal tools, name no business or client, and are `noindex`.
@@ -73,6 +73,8 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 - **ES-91..ES-94 (structured logs, alerts, analytics):** a static page with no backend and a "no trackers" promise; the console is its only log.
 
 ## Open questions
+
+- OPEN QUESTION: BR-1 forbids naming a business or client, yet the résumé and the Experience section name a company the owner contracts for (added by the owner's own commits). Are employers listed under BR-2 exempt from BR-1? Until answered the pages stay as the owner wrote them, and the BR-1 deny-list secret should leave that name out.
 
 - OPEN QUESTION: a local checkout holds unshipped work ahead of `master` (seen 2026-11-12). It is unclear whether that work is meant to ship; anything from it must pass BR-1 first.
 
