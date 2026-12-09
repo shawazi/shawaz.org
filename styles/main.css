@@ -297,7 +297,12 @@ label[for] {
 
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .hero h1 span {
-    background: linear-gradient(100deg, var(--text-muted) 20%, var(--accent) 65%, var(--accent-2));
+    background: linear-gradient(
+      100deg,
+      var(--text-muted) 20%,
+      var(--accent) 65%,
+      var(--accent-2)
+    );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -746,13 +751,25 @@ section.block {
 
 /* ---------- Skills ---------- */
 
+/* Three per row on six tracks, so a short last row widens instead of leaving an empty cell:
+   two left over take half the row each, one left over takes all of it (FR-11). */
 .skills {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 20px;
 }
 
+.skill-group:nth-child(3n + 1):nth-last-child(2),
+.skill-group:nth-child(3n + 2):last-child {
+  grid-column: span 3;
+}
+
+.skill-group:nth-child(3n + 1):last-child {
+  grid-column: 1 / -1;
+}
+
 .skill-group {
+  grid-column: span 2;
   padding: 22px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -773,6 +790,15 @@ section.block {
 @media (max-width: 900px) {
   .skills {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* :nth-child(n) matches every card; it lifts this reset over the six-track spans above */
+  .skills .skill-group:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .skills .skill-group:nth-child(odd):last-child {
+    grid-column: 1 / -1;
   }
 }
 
@@ -853,17 +879,29 @@ footer .wrap {
 /* soft light that follows the pointer */
 .spot::after {
   inset: 0;
-  background: radial-gradient(480px circle at var(--mx) var(--my), var(--glow), transparent 55%);
+  background: radial-gradient(
+    480px circle at var(--mx) var(--my),
+    var(--glow),
+    transparent 55%
+  );
 }
 
 /* lit edge: a 1px ring masked out of the same gradient */
 .spot::before {
   inset: 0;
   padding: 1px;
-  background: radial-gradient(300px circle at var(--mx) var(--my), var(--glow-edge), transparent 60%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  background: radial-gradient(
+    300px circle at var(--mx) var(--my),
+    var(--glow-edge),
+    transparent 60%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
 }
 
 .spot.lit::before,
@@ -872,13 +910,18 @@ footer .wrap {
 }
 
 .card.spot {
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s;
   will-change: transform;
 }
 
 .card.spot.lit {
-  transition: transform 0.12s linear, border-color 0.3s;
+  transition:
+    transform 0.12s linear,
+    border-color 0.3s;
 }
 
 .scroll-progress {

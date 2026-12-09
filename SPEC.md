@@ -36,7 +36,7 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 - **FR-8:** Every local `href`/`src` on every page, and every manifest icon, resolves to a file in the repo; the sitemap lists exactly the indexable pages (BR-4). Acceptance: `tests/site.test.mjs`.
 - **FR-9:** Every page applies the reader's saved light/dark choice before first paint, from the one shared `scripts/theme-init.js` in `<head>`. The dark tokens are declared twice in `styles/main.css` (system preference, and the toggle's `data-theme="dark"`) and the two blocks must stay identical. Acceptance: `tests/site.test.mjs`.
 - **FR-10:** `scripts/main.js` degrades per feature: a missing 2D canvas, an old `MediaQueryList` without `addEventListener`, or blocked storage costs only that effect, never the rest of the script, and each is logged with `console.warn`. A colour token the hero field cannot parse (anything but hex) falls back to the default colour and is logged, instead of painting black. A theme transition that fails is logged; one the browser skips (`AbortError`) is expected and not logged; the theme is applied either way. Acceptance: `tests/main-js.test.mjs`.
-- **FR-11:** Every page declares `color-scheme` (`light dark`; résumé `only light`); the résumé's back link meets WCAG AA in every theme combination; the legal pages link home and use the site fonts; the project grid leaves no empty column. Acceptance: `tests/site.test.mjs`, plus 375/1440 px screenshots in light and dark.
+- **FR-11:** Every page declares `color-scheme` (`light dark`; résumé `only light`); the résumé's back link meets WCAG AA in every theme combination; the legal pages link home and use the site fonts; the project grid leaves no empty column; the toolbox grid fills its last row at every width (a short last row widens its cards). Acceptance: `tests/site.test.mjs`, plus 375/1440 px screenshots in light and dark.
 
 ## Data model and sources of truth
 
@@ -81,7 +81,7 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 
 ## Change log
 
-- 2026-12-09: Upgrade cycle UPG-202612096508: FR-10 covers unparseable colour tokens and failed theme transitions; FR-7 tool exits 2 on an unreadable directory; FR-9 pins the two dark token blocks as identical.
+- 2026-12-09: Upgrade cycle UPG-202612096508: FR-10 covers unparseable colour tokens and failed theme transitions; FR-7 tool exits 2 on an unreadable directory; FR-9 pins the two dark token blocks as identical; FR-11 toolbox grid leaves no empty cell.
 
 - 2026-12-03: Review fixes: BR-1 covers every published file; the FR-7 gate fails on a missing navbar or no pages; CI fails closed on push without the BR-1 secret.
 - 2026-12-02: Upgrade cycle UPG-202612023fe4: FR-7..FR-11, standards citation and exceptions; scope corrected to what is on `master`.

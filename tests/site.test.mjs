@@ -195,6 +195,25 @@ test("FR-11: the project grid collapses empty tracks instead of leaving a blank 
   assert.match(css, /\.work \{[^}]*grid-template-columns: repeat\(auto-fit,/);
 });
 
+test("FR-11: the toolbox grid widens a short last row instead of leaving an empty cell", () => {
+  const css = readFileSync("styles/main.css", "utf8");
+  // wide: three per row on six tracks; two left over span 3 each, one left over spans the row
+  assert.match(css, /\.skills \{[^}]*grid-template-columns: repeat\(6,/);
+  assert.match(
+    css,
+    /\.skill-group:nth-child\(3n \+ 1\):nth-last-child\(2\),\s*\.skill-group:nth-child\(3n \+ 2\):last-child \{\s*grid-column: span 3;/,
+  );
+  assert.match(
+    css,
+    /\.skill-group:nth-child\(3n \+ 1\):last-child \{\s*grid-column: 1 \/ -1;/,
+  );
+  // two columns: an odd one out spans both
+  assert.match(
+    css,
+    /@media \(max-width: 900px\) \{[^@]*\.skills \.skill-group:nth-child\(odd\):last-child \{\s*grid-column: 1 \/ -1;/,
+  );
+});
+
 // Dark mode is declared twice in main.css: once for the system preference (no saved choice)
 // and once for the toggle's data-theme="dark". Plain CSS cannot share one block between a
 // media query and a selector, and light-dark() would hand main.js an unresolved string from
