@@ -37,6 +37,9 @@ function run({
   mqlHasAddEventListener = true,
   setItem,
   observers = false,
+  tokens = {},
+  reduceMotion = false,
+  startViewTransition,
 } = {}) {
   const appended = [];
   const warnings = [];
@@ -44,8 +47,11 @@ function run({
   const listeners = { addEventListener: 0, addListener: 0 };
   const observed = { IntersectionObserver: [], ResizeObserver: [] };
   const rail = {};
-  const mql = () => {
-    const m = { matches: false, addListener: () => listeners.addListener++ };
+  const mql = (query) => {
+    const m = {
+      matches: reduceMotion && /reduced-motion/.test(query),
+      addListener: () => listeners.addListener++,
+    };
     if (mqlHasAddEventListener)
       m.addEventListener = () => listeners.addEventListener++;
     return m;
@@ -117,7 +123,7 @@ function run({
     addEventListener() {},
     hidden: false,
     fonts: undefined,
-    startViewTransition: undefined,
+    startViewTransition,
   });
   const window = {
     matchMedia: mql,
@@ -142,7 +148,7 @@ function run({
     getComputedStyle: (el, pseudo) =>
       pseudo === "::before"
         ? { top: "auto", height: "auto" }
-        : stub({ getPropertyValue: () => "" }),
+        : stub({ getPropertyValue: (name) => tokens[name] || "" }),
     // in a browser window is the global object, so the bare names resolve too
     ResizeObserver: window.ResizeObserver,
     IntersectionObserver: window.IntersectionObserver,
@@ -229,4 +235,80 @@ test("FR-10: every MediaQueryList change listener goes through onChange (Safari 
   assert.equal(modern.listeners.addEventListener, 1);
   assert.equal(legacy.listeners.addListener, modern.listeners.addEventListener);
   assert.equal(legacy.listeners.addEventListener, 0);
+});
+
+// a canvas context that records every fillStyle the hero field paints with
+function recordingCanvas() {
+  const fills = [];
+  const ctx = stub({
+    set fillStyle(v) {
+      fills.push(String(v));
+    },
+  });
+  return { fills, getContext: () => ctx };
+}
+
+test("FR-10: an accent token the field can't parse falls back to the default colour and is logged", () => {
+  const { fills, getContext } = recordingCanvas();
+  const { warnings } = run({
+    getContext,
+    reduceMotion: true, // one still frame, painted synchronously
+    tokens: { "--accent": "oklch(70% 0.15 160)", "--bg": "#0c0e12" },
+  });
+  assert.ok(fills.length > 0, "the still frame painted");
+  for (const f of fills) assert.doesNotMatch(f, /NaN/, f);
+  assert.ok(
+    fills.some((f) => f.startsWith("rgba(62,207,155,")),
+    "default accent #3ecf9b used: " + fills[0],
+  );
+  assert.ok(
+    warnings.some((w) => /--accent/.test(w) && /oklch/.test(w)),
+    "the bad token is logged: " + warnings.join(" | "),
+  );
+});
+
+test("FR-10: well-formed hex tokens (#rgb and #rrggbb) paint without a warning", () => {
+  const { fills, getContext } = recordingCanvas();
+  const { warnings } = run({
+    getContext,
+    reduceMotion: true,
+    tokens: { "--accent": "#0f7a5c", "--accent-2": "#18f", "--bg": "#fbfaf7" },
+  });
+  assert.ok(
+    fills.some((f) => f.startsWith("rgba(15,122,92,")),
+    fills[0],
+  );
+  assert.deepEqual(warnings, []);
+});
+
+async function clickWithTransition(ready) {
+  const r = run({
+    startViewTransition: (apply) => {
+      apply();
+      return { ready };
+    },
+  });
+  r.toggle.onclick();
+  await new Promise((done) => setImmediate(done));
+  return r;
+}
+
+test("FR-10: a theme transition that fails is logged, and the theme is still applied", async () => {
+  const { warnings, themes } = await clickWithTransition(
+    Promise.reject(new TypeError("pseudoElement unsupported")),
+  );
+  assert.deepEqual(themes, ["light"]);
+  assert.ok(
+    warnings.some((w) => /transition/i.test(w) && /pseudoElement/.test(w)),
+    warnings.join(" | "),
+  );
+});
+
+test("FR-10: a theme transition skipped by the browser (AbortError) is expected, not logged", async () => {
+  const abort = Object.assign(new Error("Transition was skipped"), {
+    name: "AbortError",
+  });
+  const { warnings, themes } = await clickWithTransition(Promise.reject(abort));
+  assert.deepEqual(themes, ["light"]);
+  assert.deepEqual(warnings, []);
 });

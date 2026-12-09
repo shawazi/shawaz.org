@@ -1,6 +1,7 @@
 // Every page with a navbar must offer the same destinations, and must mark the
 // one you're on with aria-current="page" instead of dropping it (SPEC FR-7).
-// Run: node tools/check-nav.mjs [dir]   (dir defaults to this repo; exit 1 on any mismatch)
+// Run: node tools/check-nav.mjs [dir]   (dir defaults to this repo; exit 1 on any mismatch,
+// exit 2 when the directory or a page cannot be read)
 // Prior-art: html-validate / Playwright a11y snapshots (https://html-validate.org/,
 // https://playwright.dev/docs/aria-snapshots) check markup generically but cannot say
 // "these three destinations on every navbar"; the repo takes no dependencies (SPEC
@@ -57,7 +58,18 @@ export function checkNav(pages) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const pages = readPages(process.argv[2] || ROOT);
+  const dir = process.argv[2] || ROOT;
+  let pages;
+  try {
+    pages = readPages(dir);
+  } catch (e) {
+    // exit 2 = the check could not run; exit 1 is kept for "the navbars are wrong"
+    const why = (e.message.match(/^\w+: ([^,]+)/) || [])[1] || e.message;
+    console.error(
+      `check-nav: cannot read ${dir}: ${e.code || "error"} (${why})`,
+    );
+    process.exit(2);
+  }
   const errors = checkNav(pages);
   for (const e of errors) console.error(e);
   if (errors.length) process.exit(1);

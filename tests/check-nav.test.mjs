@@ -6,7 +6,13 @@ import { fileURLToPath } from "node:url";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { checkNav, EXPECTED, readPages, REQUIRED, ROOT } from "../tools/check-nav.mjs";
+import {
+  checkNav,
+  EXPECTED,
+  readPages,
+  REQUIRED,
+  ROOT,
+} from "../tools/check-nav.mjs";
 
 const TOOL = fileURLToPath(new URL("../tools/check-nav.mjs", import.meta.url));
 
@@ -92,4 +98,15 @@ test("FR-7: the CLI exits 1 when a directory has no pages", () => {
   rmSync(empty, { recursive: true });
   assert.equal(r.status, 1);
   assert.match(r.stderr.toString(), /no \.html pages found/);
+});
+
+test("FR-7: an unreadable directory is a one-line error with exit 2, not a stack trace or a nav failure", () => {
+  const missing = join(tmpdir(), "nav-missing-" + process.pid);
+  const r = spawnSync("node", [TOOL, missing]);
+  const err = r.stderr.toString();
+  assert.equal(r.status, 2, err);
+  assert.equal(
+    err.trim(),
+    `check-nav: cannot read ${missing}: ENOENT (no such file or directory)`,
+  );
 });

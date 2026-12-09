@@ -37,7 +37,10 @@
       var r = toggle.getBoundingClientRect();
       var x = r.left + r.width / 2;
       var y = r.top + r.height / 2;
-      var reach = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      var reach = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y),
+      );
       var vt = document.startViewTransition(apply);
       vt.ready
         .then(function () {
@@ -52,11 +55,14 @@
               duration: 700,
               easing: "cubic-bezier(0.22, 0.8, 0.2, 1)",
               pseudoElement: "::view-transition-new(root)",
-            }
+            },
           );
         })
-        .catch(function () {
-          /* transition skipped; the theme is already applied */
+        .catch(function (e) {
+          // the theme is already applied either way; a skipped transition (AbortError:
+          // another one started, or the page was hidden) is expected, anything else is a fault
+          if (e && e.name === "AbortError") return;
+          console.warn("shawaz.org: theme transition failed:", e && e.message);
         });
     });
   }
@@ -90,34 +96,63 @@
     return getComputedStyle(root).getPropertyValue(name).trim();
   }
 
+  // A colour token as [r, g, b]. The field only understands hex (#rgb, #rrggbb, with or
+  // without alpha); anything else would paint black, so it uses the fallback and says so.
   function rgb(hex) {
     var h = hex.replace("#", "");
-    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length === 3 || h.length === 4)
+      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(h)) return null;
     var n = parseInt(h.slice(0, 6), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
+  function tokenRgb(name, fallback) {
+    var v = token(name);
+    var c = v ? rgb(v) : null;
+    if (v && !c)
+      console.warn(
+        "shawaz.org: " +
+          name +
+          " is not a hex colour (" +
+          v +
+          "), hero field uses " +
+          fallback,
+      );
+    return c || rgb(fallback);
+  }
+
   /* ---------- 1. Signal field behind the hero ---------- */
   var hero = document.querySelector(".hero");
-  var canvas = hero && window.HTMLCanvasElement ? document.createElement("canvas") : null;
+  var canvas =
+    hero && window.HTMLCanvasElement ? document.createElement("canvas") : null;
   // getContext returns null when canvas is blocked (privacy settings) or out of memory
   var ctx = canvas && canvas.getContext("2d");
-  if (canvas && !ctx) console.warn("shawaz.org: 2D canvas unavailable, hero field skipped");
+  if (canvas && !ctx)
+    console.warn("shawaz.org: 2D canvas unavailable, hero field skipped");
   if (ctx) {
     canvas.className = "hero-field";
     canvas.setAttribute("aria-hidden", "true");
     hero.insertBefore(canvas, hero.firstChild);
     var GAP = 26;
-    var w = 0, h = 0, dpr = 1, cols = 0, rows = 0;
-    var colA = [62, 207, 155], colB = [92, 200, 255], dark = true;
+    var w = 0,
+      h = 0,
+      dpr = 1,
+      cols = 0,
+      rows = 0;
+    var colA = [62, 207, 155],
+      colB = [92, 200, 255],
+      dark = true;
     var pointer = { x: -9999, y: -9999, on: false };
     var pulses = [];
-    var visible = true, raf = 0, t0 = performance.now();
+    var visible = true,
+      raf = 0,
+      t0 = performance.now();
 
     function readColors() {
-      colA = rgb(token("--accent") || "#3ecf9b");
-      colB = rgb(token("--accent-2") || "#5cc8ff");
-      var bg = rgb(token("--bg") || "#0c0e12");
+      colA = tokenRgb("--accent", "#3ecf9b");
+      colB = tokenRgb("--accent-2", "#5cc8ff");
+      var bg = tokenRgb("--bg", "#0c0e12");
       dark = bg[0] + bg[1] + bg[2] < 384;
     }
 
@@ -152,18 +187,21 @@
       // a slow diagonal wave plus a lens around the pointer
       for (var i = 0; i < cols; i++) {
         for (var j = 0; j < rows; j++) {
-          var x = i * GAP, y = j * GAP;
+          var x = i * GAP,
+            y = j * GAP;
           var wave = Math.sin(i * 0.23 + j * 0.17 - t * 0.9) * 0.5 + 0.5;
           var a = base + wave * wave * (dark ? 0.26 : 0.16);
           var boost = 0;
           if (pointer.on) {
-            var dx = x - pointer.x, dy = y - pointer.y;
+            var dx = x - pointer.x,
+              dy = y - pointer.y;
             var d = Math.sqrt(dx * dx + dy * dy);
             if (d < lens) boost = 1 - d / lens;
           }
           a += boost * 0.55;
           var c = boost > 0.05 ? colB : colA;
-          ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a.toFixed(3) + ")";
+          ctx.fillStyle =
+            "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a.toFixed(3) + ")";
           var s = 1.4 + boost * 1.6;
           ctx.fillRect(x - s / 2, y - s / 2, s, s);
         }
@@ -278,41 +316,54 @@
     var ticking = false;
     var update = function () {
       var max = document.documentElement.scrollHeight - window.innerHeight;
-      bar.style.setProperty("--progress", max > 0 ? Math.min(1, window.scrollY / max).toFixed(4) : "0");
+      bar.style.setProperty(
+        "--progress",
+        max > 0 ? Math.min(1, window.scrollY / max).toFixed(4) : "0",
+      );
       ticking = false;
     };
-    window.addEventListener("scroll", function () {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    }, { passive: true });
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true },
+    );
     window.addEventListener("resize", update);
     update();
   }
 
   var links = {};
-  Array.prototype.forEach.call(document.querySelectorAll('.nav-links a[href^="#"]'), function (a) {
-    links[a.getAttribute("href").slice(1)] = a;
-  });
+  Array.prototype.forEach.call(
+    document.querySelectorAll('.nav-links a[href^="#"]'),
+    function (a) {
+      links[a.getAttribute("href").slice(1)] = a;
+    },
+  );
   if (window.IntersectionObserver && Object.keys(links).length) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        var a = links[e.target.id];
-        if (!a) return;
-        if (e.isIntersecting) {
-          Object.keys(links).forEach(function (k) {
-            links[k].classList.remove("active");
-            links[k].removeAttribute("aria-current");
-          });
-          a.classList.add("active");
-          a.setAttribute("aria-current", "location");
-        } else {
-          a.classList.remove("active");
-          a.removeAttribute("aria-current");
-        }
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
+    var io = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (e) {
+          var a = links[e.target.id];
+          if (!a) return;
+          if (e.isIntersecting) {
+            Object.keys(links).forEach(function (k) {
+              links[k].classList.remove("active");
+              links[k].removeAttribute("aria-current");
+            });
+            a.classList.add("active");
+            a.setAttribute("aria-current", "location");
+          } else {
+            a.classList.remove("active");
+            a.removeAttribute("aria-current");
+          }
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
     Object.keys(links).forEach(function (id) {
       var sec = document.getElementById(id);
       if (sec) io.observe(sec);
@@ -332,7 +383,11 @@
   var DIGIT = "0123456789";
 
   function glyphFor(ch) {
-    var set = /[0-9]/.test(ch) ? DIGIT : ch === ch.toUpperCase() ? UPPER : LOWER;
+    var set = /[0-9]/.test(ch)
+      ? DIGIT
+      : ch === ch.toUpperCase()
+        ? UPPER
+        : LOWER;
     return set[(Math.random() * set.length) | 0];
   }
 
@@ -392,7 +447,7 @@
 
   if (!reduce) {
     var labels = document.querySelectorAll(
-      ".hero .eyebrow, .section-head .mono, .principle .mono, .card-top span, .role .when, .contact > .mono"
+      ".hero .eyebrow, .section-head .mono, .principle .mono, .card-top span, .role .when, .contact > .mono",
     );
     var seen = new IntersectionObserver(
       function (entries) {
@@ -402,7 +457,7 @@
           decode(e.target);
         });
       },
-      { threshold: 0.9 }
+      { threshold: 0.9 },
     );
     var arm = function () {
       Array.prototype.forEach.call(labels, function (el) {
@@ -428,19 +483,31 @@
           var cs = getComputedStyle(r, "::before");
           var y = r.getBoundingClientRect().top + window.scrollY - top;
           // a dot style that isn't in px yet (fonts loading) reads as 0, not NaN
-          return y + (parseFloat(cs.top) || 0) + (parseFloat(cs.height) || 0) / 2;
+          return (
+            y + (parseFloat(cs.top) || 0) + (parseFloat(cs.height) || 0) / 2
+          );
         });
-        var first = centers[0], last = centers[centers.length - 1];
+        var first = centers[0],
+          last = centers[centers.length - 1];
         line.style.setProperty("--rail-top", first + "px");
-        line.style.setProperty("--rail-height", Math.max(0, last - first) + "px");
+        line.style.setProperty(
+          "--rail-height",
+          Math.max(0, last - first) + "px",
+        );
         update();
       };
 
       var update = function () {
         var top = line.getBoundingClientRect().top;
         var mark = window.innerHeight * 0.62 - top; // reading line, in timeline coordinates
-        var first = centers[0], last = centers[centers.length - 1];
-        var fill = reduce ? 1 : Math.max(0, Math.min(1, (mark - first) / Math.max(1, last - first)));
+        var first = centers[0],
+          last = centers[centers.length - 1];
+        var fill = reduce
+          ? 1
+          : Math.max(
+              0,
+              Math.min(1, (mark - first) / Math.max(1, last - first)),
+            );
         line.style.setProperty("--fill", fill.toFixed(4));
         roles.forEach(function (r, i) {
           r.classList.toggle("reached", reduce || mark >= centers[i] - 1);
@@ -458,11 +525,12 @@
             update();
           });
         },
-        { passive: true }
+        { passive: true },
       );
       window.addEventListener("resize", measure);
       if (window.ResizeObserver) new ResizeObserver(measure).observe(line);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+      if (document.fonts && document.fonts.ready)
+        document.fonts.ready.then(measure);
       measure();
     }
   }
