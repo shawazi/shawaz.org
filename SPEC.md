@@ -59,6 +59,7 @@ Blocked `localStorage` (private mode): the system theme applies and the choice i
 - Performance: static assets only.
 - Accessibility: readable at 375 px and 1440 px, in light and dark modes; WCAG 2.2 AA contrast; every focusable element shows a visible focus ring.
 - Observability: there is no backend and no tracker, so failures in the page are reported to the browser console (`console.warn`), never swallowed.
+- Style: the source is hand-formatted, not Prettier-formatted. A checkout opts out of the machine formatter for JS/CSS with a local `.claude/toolchain.json` (`{"js": {"fmt": ""}, "css": {"fmt": ""}}`), so a commit doesn't reflow whole files.
 - Testing: `node tools/check-nav.mjs && node --test` (Node 24, no dependencies), run by `.github/workflows/checks.yml` on every push and pull request. The BR-1 test reads its deny-list from the `BR1_DENY_TERMS` environment variable (a CI secret), because the list itself would name what BR-1 protects. It is skipped when unset (local runs, forks' pull requests), and CI fails on a push when the secret is missing, so the guard cannot silently stop running.
 
 ## Deployment and environments
