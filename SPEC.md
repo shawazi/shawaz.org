@@ -82,8 +82,7 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 
 ## Change log
 
-- 2026-12-09: Upgrade cycle UPG-202612096508 (evidence: docs/upgrades/UPG-202612096508.md): FR-10 covers unparseable colour tokens and failed theme transitions; FR-7 tool exits 2 on an unreadable directory; FR-9 pins the two dark token blocks as identical; FR-11 toolbox grid leaves no empty cell.
-
+- 2026-12-09: Upgrade cycle UPG-202612096508 (evidence: docs/upgrades/UPG-202612096508.md): FR-10 covers unparseable colour tokens and failed theme transitions; FR-7 tool exits 2 on an unreadable directory or page; FR-9 pins the two dark token blocks as identical; FR-11 toolbox grid leaves no empty cell.
 - 2026-12-03: Review fixes: BR-1 covers every published file; the FR-7 gate fails on a missing navbar or no pages; CI fails closed on push without the BR-1 secret.
 - 2026-12-02: Upgrade cycle UPG-202612023fe4: FR-7..FR-11, standards citation and exceptions; scope corrected to what is on `master`.
 - 2026-11-12: SPEC written. Added the legal pages for the Life Ops OAuth consent screen (FR-3, FR-4, BR-4).
