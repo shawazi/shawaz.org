@@ -65,9 +65,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } catch (e) {
     // exit 2 = the check could not run; exit 1 is kept for "the navbars are wrong"
     const why = (e.message.match(/^\w+: ([^,]+)/) || [])[1] || e.message;
-    console.error(
-      `check-nav: cannot read ${dir}: ${e.code || "error"} (${why})`,
-    );
+    console.error(`check-nav: cannot read ${dir}: ${e.code || "error"} (${why})`);
     process.exit(2);
   }
   const errors = checkNav(pages);

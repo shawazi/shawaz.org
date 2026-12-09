@@ -6,13 +6,7 @@ import { fileURLToPath } from "node:url";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  checkNav,
-  EXPECTED,
-  readPages,
-  REQUIRED,
-  ROOT,
-} from "../tools/check-nav.mjs";
+import { checkNav, EXPECTED, readPages, REQUIRED, ROOT } from "../tools/check-nav.mjs";
 
 const TOOL = fileURLToPath(new URL("../tools/check-nav.mjs", import.meta.url));
 

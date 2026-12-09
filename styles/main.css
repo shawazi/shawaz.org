@@ -297,12 +297,7 @@ label[for] {
 
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .hero h1 span {
-    background: linear-gradient(
-      100deg,
-      var(--text-muted) 20%,
-      var(--accent) 65%,
-      var(--accent-2)
-    );
+    background: linear-gradient(100deg, var(--text-muted) 20%, var(--accent) 65%, var(--accent-2));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -880,29 +875,17 @@ footer .wrap {
 /* soft light that follows the pointer */
 .spot::after {
   inset: 0;
-  background: radial-gradient(
-    480px circle at var(--mx) var(--my),
-    var(--glow),
-    transparent 55%
-  );
+  background: radial-gradient(480px circle at var(--mx) var(--my), var(--glow), transparent 55%);
 }
 
 /* lit edge: a 1px ring masked out of the same gradient */
 .spot::before {
   inset: 0;
   padding: 1px;
-  background: radial-gradient(
-    300px circle at var(--mx) var(--my),
-    var(--glow-edge),
-    transparent 60%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
+  background: radial-gradient(300px circle at var(--mx) var(--my), var(--glow-edge), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
 .spot.lit::before,
@@ -911,18 +894,13 @@ footer .wrap {
 }
 
 .card.spot {
-  transform: perspective(1000px) rotateX(var(--rx, 0deg))
-    rotateY(var(--ry, 0deg));
-  transition:
-    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.3s;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s;
   will-change: transform;
 }
 
 .card.spot.lit {
-  transition:
-    transform 0.12s linear,
-    border-color 0.3s;
+  transition: transform 0.12s linear, border-color 0.3s;
 }
 
 .scroll-progress {
