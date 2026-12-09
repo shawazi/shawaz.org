@@ -792,7 +792,8 @@ section.block {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* :nth-child(n) matches every card; it lifts this reset over the six-track spans above */
+  /* :nth-child(n) matches every card and raises this reset to the same specificity as the
+     six-track spans above (0,3,0); it wins on source order, so keep this block after them */
   .skills .skill-group:nth-child(n) {
     grid-column: auto;
   }

@@ -212,6 +212,13 @@ test("FR-11: the toolbox grid widens a short last row instead of leaving an empt
     css,
     /@media \(max-width: 900px\) \{[^@]*\.skills \.skill-group:nth-child\(odd\):last-child \{\s*grid-column: 1 \/ -1;/,
   );
+  // the two-column reset ties the six-track spans on specificity, so it must come after them
+  const spans = css.indexOf(".skill-group:nth-child(3n + 1):last-child");
+  const reset = css.indexOf(".skills .skill-group:nth-child(n)");
+  assert.ok(
+    spans > 0 && reset > spans,
+    `reset at ${reset} must follow spans at ${spans}`,
+  );
 });
 
 // Dark mode is declared twice in main.css: once for the system preference (no saved choice)

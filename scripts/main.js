@@ -59,9 +59,11 @@
           );
         })
         .catch(function (e) {
-          // the theme is already applied either way; a skipped transition (AbortError:
-          // another one started, or the page was hidden) is expected, anything else is a fault
-          if (e && e.name === "AbortError") return;
+          // the theme is already applied either way; a skipped transition is expected
+          // (AbortError: another one started; InvalidStateError: the page was hidden),
+          // anything else is a fault
+          if (e && (e.name === "AbortError" || e.name === "InvalidStateError"))
+            return;
           console.warn("shawaz.org: theme transition failed:", e && e.message);
         });
     });
@@ -99,10 +101,9 @@
   // A colour token as [r, g, b]. The field only understands hex (#rgb, #rrggbb, with or
   // without alpha); anything else would paint black, so it uses the fallback and says so.
   function rgb(hex) {
-    var h = hex.replace("#", "");
-    if (h.length === 3 || h.length === 4)
-      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
-    if (!/^[0-9a-f]{6}([0-9a-f]{2})?$/i.test(h)) return null;
+    if (!/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) return null;
+    var h = hex.slice(1);
+    if (h.length <= 4) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
     var n = parseInt(h.slice(0, 6), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }

@@ -304,11 +304,32 @@ test("FR-10: a theme transition that fails is logged, and the theme is still app
   );
 });
 
-test("FR-10: a theme transition skipped by the browser (AbortError) is expected, not logged", async () => {
-  const abort = Object.assign(new Error("Transition was skipped"), {
-    name: "AbortError",
+// the View Transitions spec skips with AbortError when another transition starts and with
+// InvalidStateError when the page is hidden; both are expected, not faults
+for (const name of ["AbortError", "InvalidStateError"]) {
+  test(`FR-10: a theme transition skipped by the browser (${name}) is expected, not logged`, async () => {
+    const skip = Object.assign(new Error("Transition was skipped"), { name });
+    const { warnings, themes } = await clickWithTransition(
+      Promise.reject(skip),
+    );
+    assert.deepEqual(themes, ["light"]);
+    assert.deepEqual(warnings, []);
   });
-  const { warnings, themes } = await clickWithTransition(Promise.reject(abort));
-  assert.deepEqual(themes, ["light"]);
-  assert.deepEqual(warnings, []);
+}
+
+test("FR-10: a token that is hex digits without the # is not a colour, so it falls back and is logged", () => {
+  const { fills, getContext } = recordingCanvas();
+  const { warnings } = run({
+    getContext,
+    reduceMotion: true,
+    tokens: { "--accent": "cafe", "--bg": "#0c0e12" },
+  });
+  assert.ok(
+    fills.some((f) => f.startsWith("rgba(62,207,155,")),
+    "default accent used: " + fills[0],
+  );
+  assert.ok(
+    warnings.some((w) => /--accent/.test(w) && /cafe/.test(w)),
+    warnings.join(" | "),
+  );
 });
