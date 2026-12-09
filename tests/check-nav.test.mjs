@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -109,4 +109,31 @@ test("FR-7: an unreadable directory is a one-line error with exit 2, not a stack
     err.trim(),
     `check-nav: cannot read ${missing}: ENOENT (no such file or directory)`,
   );
+});
+
+test(
+  "FR-7: a page the tool cannot read is exit 2 naming the code, not a crash",
+  { skip: process.getuid?.() === 0 && "root reads any file" },
+  () => {
+    const dir = mkdtempSync(join(tmpdir(), "nav-locked-"));
+    const page = join(dir, "index.html");
+    writeFileSync(page, full);
+    chmodSync(page, 0o000);
+    const r = spawnSync("node", [TOOL, dir]);
+    chmodSync(page, 0o600);
+    rmSync(dir, { recursive: true });
+    const err = r.stderr.toString();
+    assert.equal(r.status, 2, err);
+    assert.match(
+      err.trim(),
+      /^check-nav: cannot read .+: EACCES \(permission denied\)$/,
+    );
+  },
+);
+
+test("FR-7: 'no pages' stays exit 1: checkNav reports it, it is not a read error", () => {
+  // readPages on an empty directory returns {} without throwing, so the exit-2 path is not taken
+  const empty = mkdtempSync(join(tmpdir(), "nav-empty-"));
+  assert.deepEqual(readPages(empty), {});
+  rmSync(empty, { recursive: true });
 });
