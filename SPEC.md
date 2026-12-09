@@ -34,7 +34,7 @@ Shawaz Imam's personal portfolio and résumé site. Readers are recruiters, clie
 - FR-5 and FR-6 are reserved for another branch in flight.
 - **FR-7:** Every page with a navbar offers Work, Experience and Résumé, and a link to the page itself carries `aria-current="page"`. `index.html` must have a navbar, and a run that finds no pages fails; the tool checks its own repo from any working directory. It exits 1 when a navbar is wrong and 2, with one line naming the directory and the error code, when the directory cannot be read. Acceptance: `node tools/check-nav.mjs` exits 0; `tests/check-nav.test.mjs`.
 - **FR-8:** Every local `href`/`src` on every page, and every manifest icon, resolves to a file in the repo; the sitemap lists exactly the indexable pages (BR-4). Acceptance: `tests/site.test.mjs`.
-- **FR-9:** Every page applies the reader's saved light/dark choice before first paint, from the one shared `scripts/theme-init.js` in `<head>`. Acceptance: `tests/site.test.mjs`.
+- **FR-9:** Every page applies the reader's saved light/dark choice before first paint, from the one shared `scripts/theme-init.js` in `<head>`. The dark tokens are declared twice in `styles/main.css` (system preference, and the toggle's `data-theme="dark"`) and the two blocks must stay identical. Acceptance: `tests/site.test.mjs`.
 - **FR-10:** `scripts/main.js` degrades per feature: a missing 2D canvas, an old `MediaQueryList` without `addEventListener`, or blocked storage costs only that effect, never the rest of the script, and each is logged with `console.warn`. A colour token the hero field cannot parse (anything but hex) falls back to the default colour and is logged, instead of painting black. A theme transition that fails is logged; one the browser skips (`AbortError`) is expected and not logged; the theme is applied either way. Acceptance: `tests/main-js.test.mjs`.
 - **FR-11:** Every page declares `color-scheme` (`light dark`; résumé `only light`); the résumé's back link meets WCAG AA in every theme combination; the legal pages link home and use the site fonts; the project grid leaves no empty column. Acceptance: `tests/site.test.mjs`, plus 375/1440 px screenshots in light and dark.
 
@@ -70,6 +70,7 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 - **ES-15 (security headers):** GitHub Pages sets no custom headers; HTTPS is enforced by Pages. There are no forms or user input to protect.
 - **ES-76 (44 px touch targets):** navbar links are 35 px and inline text links are text height; they meet WCAG 2.2 AA 2.5.8 (24 px or inline), which ES-80 requires.
 - **ES-82/83 (one set of tokens):** `resume.html` keeps its own print tokens because it must print as a single Letter page (BR-3).
+- **ES-56/83 (one copy):** the dark token block appears twice in `styles/main.css`, because plain CSS cannot share a block between `@media (prefers-color-scheme: dark)` and `[data-theme="dark"]`, and `light-dark()` would give `main.js` an unresolved string from `getComputedStyle`. A test keeps the copies identical (FR-9). The `<head>` boilerplate of the legal pages repeats because the site has no build step (non-goals).
 - **ES-91..ES-94 (structured logs, alerts, analytics):** a static page with no backend and a "no trackers" promise; the console is its only log.
 
 ## Open questions
@@ -80,7 +81,7 @@ Push to `master` of `shawazi/shawaz.org` over the `github.com-personal` SSH host
 
 ## Change log
 
-- 2026-12-09: Upgrade cycle UPG-202612096508: FR-10 covers unparseable colour tokens and failed theme transitions; FR-7 tool exits 2 on an unreadable directory.
+- 2026-12-09: Upgrade cycle UPG-202612096508: FR-10 covers unparseable colour tokens and failed theme transitions; FR-7 tool exits 2 on an unreadable directory; FR-9 pins the two dark token blocks as identical.
 
 - 2026-12-03: Review fixes: BR-1 covers every published file; the FR-7 gate fails on a missing navbar or no pages; CI fails closed on push without the BR-1 secret.
 - 2026-12-02: Upgrade cycle UPG-202612023fe4: FR-7..FR-11, standards citation and exceptions; scope corrected to what is on `master`.

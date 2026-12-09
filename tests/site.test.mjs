@@ -194,3 +194,48 @@ test("FR-11: the project grid collapses empty tracks instead of leaving a blank 
   const css = readFileSync("styles/main.css", "utf8");
   assert.match(css, /\.work \{[^}]*grid-template-columns: repeat\(auto-fit,/);
 });
+
+// Dark mode is declared twice in main.css: once for the system preference (no saved choice)
+// and once for the toggle's data-theme="dark". Plain CSS cannot share one block between a
+// media query and a selector, and light-dark() would hand main.js an unresolved string from
+// getComputedStyle, so the two copies stay and this test keeps them identical (FR-9).
+function darkTokens(css) {
+  const decls = (body) =>
+    Object.fromEntries(
+      [...body.matchAll(/([\w-]+)\s*:\s*([^;]+);/g)].map((m) => [
+        m[1],
+        m[2].trim(),
+      ]),
+    );
+  const system = css.match(
+    /@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{([^}]*)\}/,
+  );
+  const chosen = css.match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/);
+  return {
+    system: system ? decls(system[1]) : null,
+    chosen: chosen ? decls(chosen[1]) : null,
+  };
+}
+
+test("FR-9: the system-dark and chosen-dark token blocks are identical", () => {
+  const { system, chosen } = darkTokens(
+    readFileSync("styles/main.css", "utf8"),
+  );
+  assert.ok(system && chosen, "both dark blocks found");
+  assert.ok(
+    Object.keys(system).length >= 10,
+    "the blocks hold the colour tokens",
+  );
+  assert.deepEqual(chosen, system);
+});
+
+test("FR-9: the parity check catches a token changed in only one dark block", () => {
+  const css = readFileSync("styles/main.css", "utf8");
+  const drifted = css.replace(
+    /(:root\[data-theme="dark"\]\s*\{[^}]*--accent:\s*)#[0-9a-f]+/i,
+    "$1#ff0000",
+  );
+  assert.notEqual(drifted, css, "the fixture changed the chosen-dark block");
+  const { system, chosen } = darkTokens(drifted);
+  assert.notDeepEqual(chosen, system);
+});
